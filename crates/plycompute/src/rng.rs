@@ -1,28 +1,38 @@
 use std::cell::Cell;
 
 thread_local! {
-    static STATE: Cell<(u64, u64)> = const { Cell::new((0x9E3779B97F4A7C15, 0xBF58476D1CE4E5B9)) };
+    /// The generator is the estate canonical (algo-rng 0.2.0, A2 absorb):
+    /// this module keeps the process-global surface the crate's call
+    /// sites expect, not the algorithm.
+    static STATE: Cell<Option<algo_rng::Xorshift128Plus>> = const { Cell::new(None) };
 }
 
-/// Seed the PRNG.
+/// Seed the PRNG. An all-zero `(s0, s1)` is the one state xorshift128+
+/// cannot use (it stays zero forever), so it maps to the documented
+/// fallback seed rather than a degenerate stream.
 pub fn seed(s0: u64, s1: u64) {
-    STATE.with(|c| c.set((s0, s1)));
+    let generator = algo_rng::Xorshift128Plus::new([s0, s1])
+        .unwrap_or_else(|| algo_rng::Xorshift128Plus::new([s0, 1]).expect("non-zero"));
+    STATE.with(|c| c.set(Some(generator)));
 }
 
-/// xorshift128+ PRNG (Vigna 2014). Returns a u64.
-pub fn next_u64() -> u64 {
+/// Take the thread's generator, re-seeding from the documented defaults
+/// if the caller never called [`seed`].
+fn take_generator() -> algo_rng::Xorshift128Plus {
     STATE.with(|c| {
-        let (mut s0, s1) = c.get();
-        let result = s0.wrapping_add(s1);
-
-        s0 ^= s0 << 23;
-        s0 ^= s0 >> 17;
-        s0 ^= s1;
-        s0 ^= s1 >> 26;
-
-        c.set((s1, s0));
-        result
+        c.take().unwrap_or_else(|| {
+            algo_rng::Xorshift128Plus::new([0x9E37_79B9_7F4A_7C15, 0xBF58_476D_1CE4_E5B9])
+                .expect("non-zero state")
+        })
     })
+}
+
+/// xorshift128+ PRNG (Vigna 2014, canonical form via algo-rng). Returns a u64.
+pub fn next_u64() -> u64 {
+    let mut current = take_generator();
+    let v = current.next_u64();
+    STATE.with(|c| c.set(Some(current)));
+    v
 }
 
 /// Uniform random in [0, 1).

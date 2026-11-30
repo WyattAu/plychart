@@ -12,6 +12,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "algo-rng"
+version = "0.2.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b7e018b8003488fb8abf8f905c5b394e26c6ff86a5d515a38ae7c80b2d9ca7c2"
+
+[[package]]
 name = "anes"
 version = "0.1.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -472,6 +478,7 @@ dependencies = [
 name = "plycompute"
 version = "0.2.1"
 dependencies = [
+ "algo-rng",
  "plycore",
  "proptest",
  "serde",

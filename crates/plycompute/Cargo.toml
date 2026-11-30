@@ -12,6 +12,8 @@ authors = ["Wyatt Au"]
 
 [dependencies]
 plycore = { path = "../plycore", version = "0.2.0" }
+# Estate canonical PRNG leaf (L0): the generator behind rng.rs (A2 absorb).
+algo-rng = "=0.2.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
 wasm-bindgen = { workspace = true }
