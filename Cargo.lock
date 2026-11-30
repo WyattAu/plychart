@@ -12,6 +12,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "algo-accum"
+version = "0.2.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "4bee5fb762e49929e9750f792fdcc518d3804a3f56d004f7adbf99e555bed187"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "algo-rng"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -478,6 +487,7 @@ dependencies = [
 name = "plycompute"
 version = "0.2.1"
 dependencies = [
+ "algo-accum",
  "algo-rng",
  "plycore",
  "proptest",

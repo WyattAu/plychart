@@ -14,6 +14,8 @@ authors = ["Wyatt Au"]
 plycore = { path = "../plycore", version = "0.2.0" }
 # Estate canonical PRNG leaf (L0): the generator behind rng.rs (A2 absorb).
 algo-rng = "=0.2.0"
+# Estate canonical compensated summation (L0): stats + GARCH folds (A2 absorb).
+algo-accum = "=0.2.1"
 serde = { workspace = true }
 serde_json = { workspace = true }
 wasm-bindgen = { workspace = true }

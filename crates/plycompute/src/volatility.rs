@@ -115,15 +115,20 @@ pub fn fit_garch11(returns: &[f64], forecast_steps: usize) -> GarchResult {
 fn log_likelihood(squared: &[f64], omega: f64, alpha: f64, beta: f64, init_var: f64) -> f64 {
     let n = squared.len();
     let mut var = init_var;
-    let mut ll = -0.5 * (var.ln() + squared[0] / var);
+    // Compensated (Neumaier) accumulation on the survey's numerical-risk
+    // finding: the log-likelihood is a long same-magnitude-term sum where
+    // naive accumulation loses low-order bits the optimizer then chases.
+    // algo-accum 0.2.1 (L0 leaf).
+    let mut ll = algo_accum::Neumaier::new();
+    ll.push(-0.5 * (var.ln() + squared[0] / var));
     for t in 1..n {
         var = omega + alpha * squared[t - 1] + beta * var;
         if var <= 0.0 {
             return f64::NEG_INFINITY;
         }
-        ll -= 0.5 * (var.ln() + squared[t] / var);
+        ll.push(-0.5 * (var.ln() + squared[t] / var));
     }
-    ll
+    ll.total()
 }
 
 #[derive(Debug, Clone)]

@@ -8,16 +8,20 @@ pub fn correlation(a: &[f64], b: &[f64]) -> f64 {
     }
     let ma = montecarlo::mean(a);
     let mb = montecarlo::mean(b);
-    let mut cov = 0.0;
-    let mut va = 0.0;
-    let mut vb = 0.0;
+    // Compensated (Neumaier) accumulation on the survey's numerical-risk
+    // finding: Pearson's three sums in one pass, three compensated
+    // accumulators. algo-accum 0.2.1 (L0 leaf).
+    let mut cov = algo_accum::Neumaier::new();
+    let mut va = algo_accum::Neumaier::new();
+    let mut vb = algo_accum::Neumaier::new();
     for i in 0..n as usize {
         let da = a[i] - ma;
         let db = b[i] - mb;
-        cov += da * db;
-        va += da * da;
-        vb += db * db;
+        cov.push(da * db);
+        va.push(da * da);
+        vb.push(db * db);
     }
+    let (cov, va, vb) = (cov.total(), va.total(), vb.total());
     if va == 0.0 || vb == 0.0 {
         return 0.0;
     }
@@ -46,8 +50,8 @@ pub fn covariance_matrix(returns: &[f64], n_assets: usize, n_periods: usize) -> 
     // Compute means
     let means: Vec<f64> = (0..n_assets)
         .map(|i| {
-            let sum: f64 = (0..n_periods).map(|t| returns[i * n_periods + t]).sum();
-            sum / n_periods as f64
+            algo_accum::neumaier_sum((0..n_periods).map(|t| returns[i * n_periods + t]))
+                / n_periods as f64
         })
         .collect();
 
