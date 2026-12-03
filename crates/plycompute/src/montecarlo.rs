@@ -85,7 +85,7 @@ pub fn percentile_bands(paths: &[f64], num_paths: usize, horizon: usize) -> [Vec
         col.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
 
         // Percentile bands via algo-stream nearest-rank: rank ceil(q*n),
-        // clamped [1,n] (A2 absorb) — n=1 collapses to col[0] by the clamp.
+        // clamped [1,n] (A2 absorb); n=1 collapses to col[0] by the clamp.
         let band = |q: f64| *algo_stream::nearest_rank_fraction(&col, q).expect("non-empty column");
         p5[t] = band(0.05);
         p25[t] = band(0.25);

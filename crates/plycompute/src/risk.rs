@@ -6,7 +6,7 @@ use crate::montecarlo;
 pub fn var_historical(returns: &[f64], alpha: f64) -> f64 {
     let mut sorted = returns.to_vec();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    // nearest-rank: ceil(q*n) rank (algo-stream contract) — estate leaf, A2 absorb.
+    // nearest-rank: ceil(q*n) rank (algo-stream contract); estate leaf, A2 absorb.
     let alpha = alpha.clamp(0.0, 1.0);
     *algo_stream::nearest_rank_fraction(&sorted, alpha).expect("non-empty sorted returns")
 }
