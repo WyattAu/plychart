@@ -19,13 +19,16 @@ pub fn tail_dependence(x: &[f64], y: &[f64], q: f64) -> TailDependence {
     x_sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
     y_sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
 
-    let lower_idx = ((n as f64) * q).floor() as usize;
-    let upper_idx = ((n as f64) * (1.0 - q)).ceil() as usize;
-
-    let x_lower = x_sorted[lower_idx.min(n - 1)];
-    let y_lower = y_sorted[lower_idx.min(n - 1)];
-    let x_upper = x_sorted[upper_idx.min(n - 1)];
-    let y_upper = y_sorted[upper_idx.min(n - 1)];
+    // Tail thresholds via algo-stream nearest-rank: rank ceil(q*n), clamped [1,n]
+    // (A2 absorb). Replaces hand-rolled floor(n*q) / ceil(n*(1-q)) index math.
+    let x_lower =
+        *algo_stream::nearest_rank_fraction(&x_sorted, q).expect("n >= 20, q in [0.01, 0.20]");
+    let y_lower =
+        *algo_stream::nearest_rank_fraction(&y_sorted, q).expect("n >= 20, q in [0.01, 0.20]");
+    let x_upper = *algo_stream::nearest_rank_fraction(&x_sorted, 1.0 - q)
+        .expect("n >= 20, 1-q in [0.80, 0.99]");
+    let y_upper = *algo_stream::nearest_rank_fraction(&y_sorted, 1.0 - q)
+        .expect("n >= 20, 1-q in [0.80, 0.99]");
 
     // Lower tail: P(X < x_q | Y < y_q)
     let mut both_lower = 0;

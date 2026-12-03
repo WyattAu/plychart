@@ -29,7 +29,8 @@ pub fn detect_regimes(returns: &[f64], max_iter: usize) -> RegimeResult {
     // State 0: returns above median (bull), State 1: below (bear)
     let mut sorted = returns.to_vec();
     sorted.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
-    let median = sorted[n / 2];
+    // Median split: rank ceil(n/2) (algo-stream contract) — estate leaf, A2 absorb.
+    let median = *algo_stream::nearest_rank(&sorted, 1, 2).expect("non-empty sorted returns");
 
     let mut means = vec![
         returns.iter().filter(|&&r| r >= median).sum::<f64>()

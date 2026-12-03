@@ -84,16 +84,14 @@ pub fn percentile_bands(paths: &[f64], num_paths: usize, horizon: usize) -> [Vec
         let mut col: Vec<f64> = (0..num_paths).map(|i| paths[i * horizon + t]).collect();
         col.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
 
-        let n = col.len();
-        p5[t] = col[(0.05 * n as f64) as usize];
-        p25[t] = col[(0.25 * n as f64) as usize];
-        p50[t] = col[(0.50 * n as f64) as usize];
-        p75[t] = col[(0.75 * n as f64) as usize];
-        p95[t] = if n > 1 {
-            col[(0.95 * n as f64) as usize]
-        } else {
-            col[0]
-        };
+        // Percentile bands via algo-stream nearest-rank: rank ceil(q*n),
+        // clamped [1,n] (A2 absorb) — n=1 collapses to col[0] by the clamp.
+        let band = |q: f64| *algo_stream::nearest_rank_fraction(&col, q).expect("non-empty column");
+        p5[t] = band(0.05);
+        p25[t] = band(0.25);
+        p50[t] = band(0.50);
+        p75[t] = band(0.75);
+        p95[t] = band(0.95);
     }
 
     [p5, p25, p50, p75, p95]

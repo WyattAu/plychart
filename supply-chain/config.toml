@@ -4,6 +4,17 @@
 [cargo-vet]
 version = "0.10"
 
+# Workspace members published to crates.io at identical versions; fetched as
+# local path deps here, so vet must audit them as their crates.io selves.
+[policy.plychart]
+audit-as-crates-io = true
+
+[policy.plycompute]
+audit-as-crates-io = true
+
+[policy.plycore]
+audit-as-crates-io = true
+
 [[exemptions.aho-corasick]]
 version = "1.1.5"
 criteria = "safe-to-run"
@@ -14,6 +25,11 @@ criteria = "safe-to-deploy"
 
 [[exemptions.algo-rng]]
 version = "0.2.0"
+criteria = "safe-to-deploy"
+
+# First-party estate leaf (WyattAu): percentile nearest-rank (A2 absorb).
+[[exemptions.algo-stream]]
+version = "0.2.1"
 criteria = "safe-to-deploy"
 
 [[exemptions.anes]]
