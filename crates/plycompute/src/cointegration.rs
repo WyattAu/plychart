@@ -55,8 +55,8 @@ fn adf_test(series: &[f64]) -> f64 {
         }
     }
 
-    // Solve XtX * beta = XtY using Gaussian elimination
-    let inv = match matrix_inverse(&xt_x, k) {
+    // Solve XtX * beta = XtY via num-linalg inverse (partial pivoting)
+    let inv = match num_linalg::inverse(&xt_x, k) {
         Some(inv) => inv,
         None => return 0.0,
     };
@@ -89,52 +89,6 @@ fn adf_test(series: &[f64]) -> f64 {
 
     // t-statistic
     if se > 0.0 { beta_hat[1] / se } else { 0.0 }
-}
-
-fn matrix_inverse(m: &[f64], n: usize) -> Option<Vec<f64>> {
-    let mut aug = vec![0.0; n * 2 * n];
-    for i in 0..n {
-        for j in 0..n {
-            aug[i * 2 * n + j] = m[i * n + j];
-        }
-        aug[i * 2 * n + n + i] = 1.0;
-    }
-    for col in 0..n {
-        let mut pivot = col;
-        for row in (col + 1)..n {
-            if aug[row * 2 * n + col].abs() > aug[pivot * 2 * n + col].abs() {
-                pivot = row;
-            }
-        }
-        if aug[pivot * 2 * n + col].abs() < 1e-12 {
-            return None;
-        }
-        if pivot != col {
-            for j in 0..(2 * n) {
-                aug.swap(col * 2 * n + j, pivot * 2 * n + j);
-            }
-        }
-        let pivot_val = aug[col * 2 * n + col];
-        for j in 0..(2 * n) {
-            aug[col * 2 * n + j] /= pivot_val;
-        }
-        for row in 0..n {
-            if row == col {
-                continue;
-            }
-            let factor = aug[row * 2 * n + col];
-            for j in 0..(2 * n) {
-                aug[row * 2 * n + j] -= factor * aug[col * 2 * n + j];
-            }
-        }
-    }
-    let mut inv = Vec::with_capacity(n * n);
-    for i in 0..n {
-        for j in n..(2 * n) {
-            inv.push(aug[i * 2 * n + j]);
-        }
-    }
-    Some(inv)
 }
 
 /// Engle-Granger cointegration test for two price series.

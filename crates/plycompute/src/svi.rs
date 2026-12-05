@@ -90,42 +90,17 @@ fn solve_linear(m: f64, sigma: f64, k: &[f64], w: &[f64]) -> (f64, f64, f64) {
         }
     }
 
-    // Gaussian elimination with partial pivoting on 3x3.
-    let mut a = xtx;
-    let mut y = xty;
-    for col in 0..3 {
-        let mut piv = col;
-        for r in col + 1..3 {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        a.swap(col, piv);
-        y.swap(col, piv);
-        if a[col][col].abs() < 1e-14 {
-            continue;
-        }
-        for r in col + 1..3 {
-            let f = a[r][col] / a[col][col];
-            let pivot_row = a[col];
-            for (rr, pr) in a[r][col..3].iter_mut().zip(pivot_row[col..3].iter()) {
-                *rr -= f * pr;
-            }
-            y[r] -= f * y[col];
-        }
-    }
-    let mut beta = [0.0_f64; 3];
-    for r in (0..3).rev() {
-        let mut sum = y[r];
-        for cc in r + 1..3 {
-            sum -= a[r][cc] * beta[cc];
-        }
-        beta[r] = if a[r][r].abs() < 1e-14 {
-            0.0
-        } else {
-            sum / a[r][r]
-        };
-    }
+    // Solve XtX * beta = XtY via num-linalg (kani-verified partial
+    // pivoting). Row-major flatten of the 3x3 normal equations.
+    let xtx_flat: Vec<f64> = xtx.iter().flatten().copied().collect();
+    let xty_vec: Vec<f64> = xty.to_vec();
+    // Degenerate grids (all-equal quotes) previously degraded to zero
+    // betas column-by-column; num-linalg signals that as None, and the
+    // zero fallback feeds the same b >= 0 constraint path below.
+    let beta = match num_linalg::solve(&xtx_flat, &xty_vec, 3) {
+        Some(b) => [b[0], b[1], b[2]],
+        None => [0.0; 3],
+    };
 
     let (a_p, c, b) = (beta[0], beta[1], beta[2]);
     // Constraint: b >= 0. Refit a, c with b forced to 0 if violated.

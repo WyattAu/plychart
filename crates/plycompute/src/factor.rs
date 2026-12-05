@@ -47,8 +47,8 @@ pub fn ols_regression(
         }
     }
 
-    // Solve (X'X) * beta = X'y via Gauss-Jordan
-    let xtx_inv = matrix_inverse(&xtx, k);
+    // Solve (X'X) * beta = X'y via num-linalg inverse (partial pivoting)
+    let xtx_inv = num_linalg::inverse(&xtx, k);
     let betas_full = match &xtx_inv {
         Some(inv) => matvec(inv, &xty, k),
         None => vec![0.0; k],
@@ -154,52 +154,6 @@ fn build_design_row(x: &[f64], obs_idx: usize, n_factors: usize, n_obs: usize) -
         row.push(x[f * n_obs + obs_idx]);
     }
     row
-}
-
-fn matrix_inverse(mat: &[f64], n: usize) -> Option<Vec<f64>> {
-    let mut aug = vec![0.0; n * 2 * n];
-    for i in 0..n {
-        for j in 0..n {
-            aug[i * 2 * n + j] = mat[i * n + j];
-        }
-        aug[i * 2 * n + n + i] = 1.0;
-    }
-    for col in 0..n {
-        let mut pivot = col;
-        for row in (col + 1)..n {
-            if aug[row * 2 * n + col].abs() > aug[pivot * 2 * n + col].abs() {
-                pivot = row;
-            }
-        }
-        if aug[pivot * 2 * n + col].abs() < 1e-12 {
-            return None;
-        }
-        if pivot != col {
-            for j in 0..(2 * n) {
-                aug.swap(pivot * 2 * n + j, col * 2 * n + j);
-            }
-        }
-        let pv = aug[col * 2 * n + col];
-        for j in 0..(2 * n) {
-            aug[col * 2 * n + j] /= pv;
-        }
-        for row in 0..n {
-            if row == col {
-                continue;
-            }
-            let factor = aug[row * 2 * n + col];
-            for j in 0..(2 * n) {
-                aug[row * 2 * n + j] -= factor * aug[col * 2 * n + j];
-            }
-        }
-    }
-    let mut inv = vec![0.0; n * n];
-    for i in 0..n {
-        for j in 0..n {
-            inv[i * n + j] = aug[i * 2 * n + n + j];
-        }
-    }
-    Some(inv)
 }
 
 fn matvec(mat: &[f64], vec: &[f64], n: usize) -> Vec<f64> {

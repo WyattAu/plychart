@@ -421,6 +421,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "num-linalg"
+version = "0.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "59a050743cf19fcef2902db8af05e8aac868bba78b14b2acaf766a0138643d42"
+dependencies = [
+ "libm",
+]
+
+[[package]]
 name = "num-traits"
 version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -499,6 +508,7 @@ dependencies = [
  "algo-accum",
  "algo-rng",
  "algo-stream",
+ "num-linalg",
  "plycore",
  "proptest",
  "serde",

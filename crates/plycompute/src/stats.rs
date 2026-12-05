@@ -107,55 +107,17 @@ fn matvec(mat: &[f64], vec: &[f64], n: usize) -> Vec<f64> {
     result
 }
 
-/// Gauss-Jordan matrix inverse for small NxN matrices.
+/// Matrix inverse for small NxN matrices, delegating to num-linalg
+/// (kani-verified Gaussian elimination with partial pivoting).
+///
+/// Tolerance posture: unlike the previous hand-rolled Gauss-Jordan
+/// (1e-12 absolute pivot threshold), num-linalg rejects only
+/// exactly-zero pivots, so near-singular systems that previously fell
+/// back to equal weights now invert successfully. Its documented
+/// accuracy bound is `‖Ax − b‖∞ ≤ 1e-9·‖b‖∞` for diagonally-dominant
+/// systems; callers needing more should check `residual_inf`.
 pub fn matrix_inverse(mat: &[f64], n: usize) -> Option<Vec<f64>> {
-    let mut aug = vec![0.0; n * 2 * n];
-    for i in 0..n {
-        for j in 0..n {
-            aug[i * 2 * n + j] = mat[i * n + j];
-        }
-        aug[i * 2 * n + n + i] = 1.0; // identity on right
-    }
-    for col in 0..n {
-        // Find pivot
-        let mut pivot = col;
-        for row in (col + 1)..n {
-            if aug[row * 2 * n + col].abs() > aug[pivot * 2 * n + col].abs() {
-                pivot = row;
-            }
-        }
-        if aug[pivot * 2 * n + col].abs() < 1e-12 {
-            return None; // singular
-        }
-        // Swap rows
-        if pivot != col {
-            for j in 0..(2 * n) {
-                aug.swap(pivot * 2 * n + j, col * 2 * n + j);
-            }
-        }
-        // Scale pivot row
-        let pv = aug[col * 2 * n + col];
-        for j in 0..(2 * n) {
-            aug[col * 2 * n + j] /= pv;
-        }
-        // Eliminate
-        for row in 0..n {
-            if row == col {
-                continue;
-            }
-            let factor = aug[row * 2 * n + col];
-            for j in 0..(2 * n) {
-                aug[row * 2 * n + j] -= factor * aug[col * 2 * n + j];
-            }
-        }
-    }
-    let mut inv = vec![0.0; n * n];
-    for i in 0..n {
-        for j in 0..n {
-            inv[i * n + j] = aug[i * 2 * n + n + j];
-        }
-    }
-    Some(inv)
+    num_linalg::inverse(mat, n)
 }
 
 /// Markowitz tangency portfolio (maximum Sharpe ratio).
