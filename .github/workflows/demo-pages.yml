@@ -31,10 +31,10 @@ jobs:
         run: bash scripts/build-wasm.sh
       - name: Stage demo
         run: |
-          mkdir -p demo-site
+          mkdir -p demo-site/pkg
           cp -r examples/demo/* demo-site/
-          cp -r crates/plychart/pkg/* demo-site/pkg/ 2>/dev/null || true
-          # demo imports ./pkg/plychart.js — pkg dir already inside demo
+          cp -r crates/plychart/pkg/* demo-site/pkg/
+          # demo imports ./pkg/plychart.js — pkg built by scripts/build-wasm.sh
       - name: Verify demo wasm present
         run: |
           test -f demo-site/pkg/plychart_bg.wasm
