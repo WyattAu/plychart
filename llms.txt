@@ -1,0 +1,18 @@
+# plychart
+
+> Full-featured graphing library for Rust/WASM — Canvas2D rendering, zero dependencies, zero watermarks. Part of the WyattAu estate: https://wyattsnotes.wyattau.com
+
+## Crates
+
+- [ply-viz](https://docs.rs/ply-viz): v0.0.0, Full-featured graphing library for Rust/WASM — Canvas2D rendering, zero dependencies, zero watermarks
+- [plychart](https://docs.rs/plychart): v0.2.1, High-performance WASM charting library for Rust
+- [plycharts](https://docs.rs/plycharts): v0.0.0, Full-featured graphing library for Rust/WASM — Canvas2D rendering, zero dependencies, zero watermarks
+- [plycompute](https://docs.rs/plycompute): v0.2.1, High-performance WASM charting library for Rust
+- [plycore](https://docs.rs/plycore): v0.2.1, High-performance WASM charting library for Rust
+
+## Docs
+
+- [plychart site](https://plychart.wyattau.com/)
+- [Source](https://github.com/WyattAu/plychart)
+- [Wyatt's Notes hub](https://wyattsnotes.wyattau.com/)
+- [Estate tools](https://tools.wyattau.com/)
