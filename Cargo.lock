@@ -28,10 +28,11 @@ checksum = "b7e018b8003488fb8abf8f905c5b394e26c6ff86a5d515a38ae7c80b2d9ca7c2"
 
 [[package]]
 name = "algo-stream"
-version = "0.2.1"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3271977e5257d743d9311d087156386ce54dd139bbad8f025088a8d476f7ddf1"
+checksum = "f971f380da26c1aaa2002cc190d18fa2d48dc0d1d86122f7ca76ccca1078adcf"
 dependencies = [
+ "algo-accum",
  "libm",
 ]
 

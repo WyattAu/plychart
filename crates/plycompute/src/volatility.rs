@@ -1,29 +1,46 @@
 use crate::montecarlo;
+use algo_stream::{Ewma, RollingVar};
 
 /// EWMA (Exponentially Weighted Moving Average) volatility.
 /// lambda = 0.94 is the RiskMetrics standard.
+///
+/// `alpha = 1 - lambda` drives the estate's canonical online EWMA
+/// (`algo_stream::Ewma`): the first sample initializes the estimate (the
+/// historical warmup) and later samples decay geometrically. A `lambda`
+/// outside `(0, 1)` has no EWMA, so the series is empty rather than a
+/// panic or a silently degenerate recurrence.
 pub fn ewma_volatility(returns: &[f64], lambda: f64) -> Vec<f64> {
-    let mut vol = vec![0.0; returns.len()];
-    if returns.is_empty() {
-        return vol;
-    }
-    vol[0] = returns[0] * returns[0];
-    for i in 1..returns.len() {
-        vol[i] = lambda * vol[i - 1] + (1.0 - lambda) * returns[i] * returns[i];
-    }
-    vol.iter().map(|v| v.sqrt()).collect()
+    let Some(mut ewma) = Ewma::new(1.0 - lambda) else {
+        return Vec::new();
+    };
+    returns
+        .iter()
+        .map(|r| {
+            ewma.push(r * r);
+            ewma.value().map_or(0.0, f64::sqrt)
+        })
+        .collect()
 }
 
 /// Realized volatility (rolling window).
+///
+/// Population standard deviation over each trailing window of returns (the
+/// first entry is the window ending at index `window - 1`), computed with
+/// the incremental rolling variance: O(1) per sample instead of a
+/// per-window recompute. Empty for `window == 0` or a window longer than
+/// the series.
 pub fn realized_volatility(returns: &[f64], window: usize) -> Vec<f64> {
-    returns
-        .windows(window)
-        .map(|w| {
-            let m = montecarlo::mean(w);
-            let var: f64 = w.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / w.len() as f64;
-            var.sqrt()
-        })
-        .collect()
+    let Some(mut var) = RollingVar::new(window) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(returns.len().saturating_sub(window).saturating_add(1));
+    for &r in returns {
+        var.push(r);
+        if var.len() == window {
+            out.push(var.population_variance().map_or(0.0, f64::sqrt));
+        }
+    }
+    out
 }
 
 /// GARCH(1,1) parameter estimation and variance series.
@@ -166,6 +183,51 @@ mod tests {
         let rv = realized_volatility(&returns, 10);
         assert_eq!(rv.len(), 11); // 20 - 10 + 1
         assert!(rv.iter().all(|v| v.abs() < 0.001)); // std of constant = 0
+    }
+
+    #[test]
+    fn test_realized_vol_matches_naive_recompute() {
+        // The per-window recompute the incremental rolling variance replaced
+        // is the oracle: agreement within the documented rounding.
+        let returns: Vec<f64> = (0..40)
+            .map(|i| (f64::from(i) * 0.37).sin() * 0.02)
+            .collect();
+        let window = 7;
+        let got = realized_volatility(&returns, window);
+        let want: Vec<f64> = returns
+            .windows(window)
+            .map(|w| {
+                let m = w.iter().sum::<f64>() / w.len() as f64;
+                let var = w.iter().map(|x| (x - m) * (x - m)).sum::<f64>() / w.len() as f64;
+                var.sqrt()
+            })
+            .collect();
+        assert_eq!(got.len(), want.len());
+        for (g, w) in got.iter().zip(&want) {
+            assert!((g - w).abs() < 1e-9, "got {g}, want {w}");
+        }
+        assert!(realized_volatility(&returns, 0).is_empty());
+        assert!(realized_volatility(&returns, returns.len() + 1).is_empty());
+    }
+
+    #[test]
+    fn test_ewma_matches_naive_fold() {
+        let returns: Vec<f64> = (0..40)
+            .map(|i| (f64::from(i) * 0.41).cos() * 0.03)
+            .collect();
+        let lambda = 0.94;
+        let got = ewma_volatility(&returns, lambda);
+        let mut want = vec![returns[0] * returns[0]];
+        for r in &returns[1..] {
+            let prev = *want.last().expect("non-empty");
+            want.push(lambda * prev + (1.0 - lambda) * r * r);
+        }
+        assert_eq!(got.len(), want.len());
+        for (g, w) in got.iter().zip(&want) {
+            assert!((g - w.sqrt()).abs() < 1e-9, "got {g}, want {}", w.sqrt());
+        }
+        assert!(ewma_volatility(&returns, 1.5).is_empty());
+        assert!(ewma_volatility(&returns, 0.0).is_empty());
     }
 
     #[test]
