@@ -1,23 +1,9 @@
-use std::f64::consts::{FRAC_1_SQRT_2, SQRT_2};
+use num_stats::Normal;
+use std::f64::consts::FRAC_1_SQRT_2;
 
-/// Abramowitz-Stegun error function approximation (max error 1.5e-7).
-fn erf(x: f64) -> f64 {
-    let sign = if x < 0.0 { -1.0 } else { 1.0 };
-    let x = x.abs();
-    let a1 = 0.254829592;
-    let a2 = -0.284496736;
-    let a3 = 1.421413741;
-    let a4 = -1.453152027;
-    let a5 = 1.061405429;
-    let p = 0.3275911;
-    let t = 1.0 / (1.0 + p * x);
-    let y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * (-x * x).exp();
-    sign * y
-}
-
-/// Standard normal CDF via erf.
+/// Standard normal CDF: the estate's tested kernel (num-stats).
 fn ncdf(x: f64) -> f64 {
-    0.5 * (1.0 + erf(x / SQRT_2))
+    Normal::standard().cdf(x)
 }
 
 /// Standard normal PDF.
@@ -121,9 +107,9 @@ mod tests {
     #[test]
     fn test_bs_atm_call() {
         // S=100, K=100, T=1, r=0.05, sigma=0.2
-        // Theoretical: 10.4506
+        // Exact reference 10.450583572185567 (mpmath 1.4.1, 50 digits)
         let p = bs_call_price(100.0, 100.0, 1.0, 0.05, 0.2);
-        assert!((p - 10.4506).abs() < 0.02, "got {}", p);
+        assert!((p - 10.450_583_572_185_567).abs() < 1e-9, "got {}", p);
     }
 
     #[test]

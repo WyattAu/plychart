@@ -105,12 +105,20 @@ mod integration_tests {
     fn risk_var_parametric() {
         let var = risk::var_parametric(0.0, 0.02, 0.05);
         assert!(var < 0.0);
+        // 95% normal critical value 1.6448536269514722 (standard normal
+        // table; the num-stats oracle pins the same digits): 0.02·z.
+        assert!(
+            (var - (-0.032_897_072_539_029_444)).abs() < 1e-12,
+            "got {var}"
+        );
     }
 
     #[test]
     fn risk_es_parametric() {
         let es = risk::es_parametric(0.0, 0.02, 0.05);
         assert!(es < 0.0);
+        // ES = -σ·φ(z)/α with z = Φ⁻¹(0.05): -0.02·2.0627128075074260.
+        assert!((es - (-0.041_254_256_150_148_52)).abs() < 1e-12, "got {es}");
     }
 
     #[test]

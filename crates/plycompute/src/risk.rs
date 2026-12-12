@@ -1,4 +1,5 @@
 use crate::montecarlo;
+use num_stats::Normal;
 
 /// Historical Value at Risk.
 /// Returns the alpha-quantile of the return distribution.
@@ -24,80 +25,28 @@ pub fn expected_shortfall(returns: &[f64], alpha: f64) -> f64 {
 }
 
 /// Parametric VaR assuming normal distribution.
-/// mean and std_dev are of the return series.
+/// mean and std_dev are of the return series; alpha is the tail level
+/// (e.g. 0.05 for 95% VaR).
 pub fn var_parametric(mean: f64, std_dev: f64, alpha: f64) -> f64 {
-    // Inverse CF for common levels:
-    // 5% -> -1.645, 1% -> -2.326
-    let z = if (alpha - 0.05).abs() < 0.001 {
-        -1.6449
-    } else if (alpha - 0.01).abs() < 0.001 {
-        -2.3263
-    } else {
-        // Rational approximation for inverse normal CDF
-        inverse_normal_cdf(alpha)
-    };
-    mean + z * std_dev
+    // num-stats is the estate's tested normal quantile kernel (A2
+    // absorb of the hand-rolled rational that mixed its coefficient
+    // sets). The clamp keeps the function total: alpha outside (0, 1)
+    // pins to the extreme tail instead of returning None.
+    let p = alpha.clamp(1e-12, 1.0 - 1e-12);
+    match Normal::standard().quantile(p) {
+        Some(z) => mean + z * std_dev,
+        None => mean, // unreachable: p is clamped into (0, 1)
+    }
 }
 
 /// Expected shortfall under normal assumption.
 pub fn es_parametric(mean: f64, std_dev: f64, alpha: f64) -> f64 {
-    let z = inverse_normal_cdf(alpha);
+    let p = alpha.clamp(1e-12, 1.0 - 1e-12);
+    let Some(z) = Normal::standard().quantile(p) else {
+        return mean; // unreachable: p is clamped into (0, 1)
+    };
     let phi_z = (-(z * z) / 2.0).exp() / (2.0 * std::f64::consts::PI).sqrt();
-    mean - std_dev * phi_z / alpha
-}
-
-/// Inverse normal CDF via rational approximation (Beasley-Springer-Moro).
-fn inverse_normal_cdf(p: f64) -> f64 {
-    if p <= 0.0 {
-        return -10.0;
-    }
-    if p >= 1.0 {
-        return 10.0;
-    }
-    let a = [
-        -39.69683028665376,
-        2.209460984245205e+02,
-        -2.759285104469687e+02,
-        138.357751867269,
-        -3.066479806614716e+01,
-        2.506628277459239e+00,
-    ];
-    let b = [
-        -5.447609879822406e+01,
-        1.615858368580409e+02,
-        -1.556989798598866e+02,
-        6.680131188771972e+01,
-        -1.328068155288572e+01,
-    ];
-    let c = [
-        -7.784894002430293e-03,
-        -3.223964580411365e-01,
-        -2.400758277161838e+00,
-        -2.549732539343734e+00,
-        4.374664141464968e+00,
-        2.938163982698783e+00,
-    ];
-    let d = [
-        7.784695709041462e-03,
-        3.224671290700398e-01,
-        2.445134137142996e+00,
-        3.754408661907416e+00,
-    ];
-    let p_low = 0.02425;
-    let q = p - 0.5;
-    if q.abs() <= p_low {
-        let num = ((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5];
-        let den = (((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1.0;
-        num / den
-    } else {
-        let pp = if q < 0.0 { p } else { 1.0 - p };
-        let pp = pp.max(1e-300);
-        let t = (-2.0 * pp.ln()).sqrt();
-        let num = ((((a[0] * t + a[1]) * t + a[2]) * t + a[3]) * t + a[4]) * t + a[5];
-        let den = ((((b[0] * t + b[1]) * t + b[2]) * t + b[3]) * t + b[4]) * t + 1.0;
-        let r = -(num / den);
-        if q < 0.0 { r } else { -r }
-    }
+    mean - std_dev * phi_z / p
 }
 
 /// Maximum drawdown from a price series.

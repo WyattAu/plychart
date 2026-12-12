@@ -19,6 +19,9 @@ algo-accum = "=0.2.1"
 # Estate canonical percentile leaf (L0): nearest-rank quantiles (A2 absorb).
 algo-stream = "=0.3.0"
 num-linalg = "=0.1.0"
+# Estate canonical distribution kernels (L0): normal quantile/cdf
+# (A2 absorb of the hand-rolled rational and the erf approximation).
+num-stats = "=0.1.0"
 serde = { workspace = true }
 serde_json = { workspace = true }
 wasm-bindgen = { workspace = true }
