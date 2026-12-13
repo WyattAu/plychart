@@ -12,52 +12,12 @@ permissions:
   contents: read
 
 jobs:
-  fmt:
-    name: Format
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - run: cargo fmt --all -- --check
-
-  clippy:
-    name: Clippy
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: clippy-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-      - run: cargo clippy --all-targets -- -D warnings
-
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/cache@v4
-        with:
-          path: |
-            ~/.cargo/registry
-            ~/.cargo/git
-            target
-          key: test-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
-      - run: cargo test --workspace
+  gate:
+    # CI-CORE C1: fmt/clippy/test from the shared kit.
+    uses: WyattAu/engineering-standards/.github/workflows/rust-kit.yml@kit-v1
 
   wasm-pack:
+    needs: [gate]
     name: Wasm Pack
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -88,6 +48,7 @@ jobs:
           test "$(grep -c '^export function' crates/plychart/pkg/plychart.js)" -ge 20
 
   wasm-test:
+    needs: [gate]
     name: Wasm Browser Tests
     runs-on: ubuntu-latest
     timeout-minutes: 30
