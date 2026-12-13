@@ -80,7 +80,7 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    needs: [fmt, clippy, test, wasm-pack, wasm-test]
+    needs: [gate, wasm-pack, wasm-test]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
