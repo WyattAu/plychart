@@ -53,7 +53,7 @@ create_chart('markets', 900, 420);  // canvas element id, size
 update_candles('markets', candlesJson, themeJson);
 ```
 
-Solid island (Astro / Vite with the Solid plugin — the wrapper ships TSX and
+Solid island (Astro / Vite with the Solid plugin; the wrapper ships TSX and
 compiles in your bundler; `solid-js` is a peer dependency):
 
 ```tsx
@@ -64,7 +64,7 @@ import { Chart } from '@wyattau/plychart-solid';
 
 `data` is a JSON string (for candles: `[{time, open, high, low, close,
 volume}, ...]`); `theme` is an optional JSON theme string. Neither package is
-published to a registry — consume via the committed `pkg/` or a git
+published to a registry; consume via the committed `pkg/` or a git
 dependency and run `bash scripts/build-wasm.sh` once. CI builds and verifies
 the artifact on every push (`Wasm Pack` job).
 
